@@ -2,6 +2,12 @@ using SciMLTesting, DifferenceEquations, Test
 using JET
 using LinearAlgebra
 
+if VERSION >= v"1.12"
+    @testset "JET version" begin
+        @test pkgversion(JET) >= v"0.13"
+    end
+end
+
 run_qa(
     DifferenceEquations;
     JET = nothing,            # JET is run below as bespoke report_call cases (issue #187), not package-wide
