@@ -2,7 +2,7 @@ using SciMLTesting, DifferenceEquations, Test
 using JET
 using LinearAlgebra
 
-if VERSION >= v"1.12"
+if VERSION >= v"1.12" && get(ENV, "CI", "") == "true"
     @testset "JET version" begin
         @test pkgversion(JET) >= v"0.13"
     end
