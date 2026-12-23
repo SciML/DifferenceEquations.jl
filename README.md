@@ -6,8 +6,7 @@ Solving difference equations with DifferenceEquations.jl and the SciML ecosystem
 [![Global Docs](https://img.shields.io/badge/docs-SciML-blue.svg)](https://docs.sciml.ai/DifferenceEquations/stable/)
 
 [![codecov](https://codecov.io/gh/SciML/DifferenceEquations.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/SciML/DifferenceEquations.jl)
-[![Build Status](https://github.com/SciML/DifferenceEquations.jl/workflows/CI/badge.svg)](https://github.com/SciML/LinearSolvers.jl/actions?query=workflow%3ACI)
-[![Build status](https://badge.buildkite.com/74699764ce224514c9632e2750e08f77c6d174c5ba7cd38297.svg?branch=main)](https://buildkite.com/julialang/linearsolve-dot-jl)
+[![Build Status](https://github.com/SciML/DifferenceEquations.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/SciML/LinearSolvers.jl/actions/workflows/CI.yml)
 
 [![ColPrac: Contributor's Guide on Collaborative Practices for Community Packages](https://img.shields.io/badge/ColPrac-Contributor%27s%20Guide-blueviolet)](https://github.com/SciML/ColPrac)
 [![SciML Code Style](https://img.shields.io/static/v1?label=code%20style&message=SciML&color=9558b2&labelColor=389826)](https://github.com/SciML/SciMLStyle)
