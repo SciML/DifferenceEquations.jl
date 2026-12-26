@@ -61,16 +61,6 @@ Base.@propagate_inbounds @inline get_observable(
 maybe_check_size(m::AbstractVector, index::Integer, val::Integer) = (index == 1 ? length(m) == val : true)
 maybe_check_size(m::Nothing, index::Integer, val::Integer) = true
 
-function maybe_check_size(
-        m1::AbstractArray, index1::Integer,
-        m2::AbstractArray, index2::Integer
-    )
-    return size(m1, index1) == size(m2, index2)
-end
-maybe_check_size(m1::Nothing, index1::Integer, m2, index2::Integer) = true
-maybe_check_size(m1, index1::Integer, m2::Nothing, index2::Integer) = true
-maybe_check_size(m1::Nothing, index1::Integer, m2::Nothing, index2::Integer) = true
-
 # Size check for vector of vectors
 function maybe_check_size(m::AbstractVector{<:AbstractVector}, index::Integer, val::Integer)
     if index == 1
