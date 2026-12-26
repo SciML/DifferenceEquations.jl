@@ -38,8 +38,6 @@ function copy_noise_to_cache!(cache_noise, noise)
     end
     return cache_noise
 end
-copy_noise_to_cache!(cache_noise, ::Nothing) = nothing
-copy_noise_to_cache!(::Nothing, ::Nothing) = nothing
 
 # =============================================================================
 # Observables handling — vector of vectors only
