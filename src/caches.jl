@@ -78,6 +78,17 @@ _alloc_noise(B::AbstractMatrix, T) = [alloc_like(B, size(B, 2)) for _ in 1:(T - 
 _alloc_noise(B, T) = [Vector{eltype(B)}(undef, size(B, 2)) for _ in 1:(T - 1)]
 _alloc_noise(::Nothing, T) = nothing
 
+function _with_observation_noise_scratch(cache, prob, output)
+    if output.z isa AbstractVector{<:Vector} && isnothing(prob.observables) &&
+            cache.R_chol isa Matrix{<:Union{Float32, Float64}}
+        return (; cache..., observation_noise_scratch = Vector{Float64}(undef, size(cache.R_chol, 1)))
+    end
+    return cache
+end
+
+@inline _observation_noise_scratch(cache) =
+    hasproperty(cache, :observation_noise_scratch) ? cache.observation_noise_scratch : nothing
+
 # --- Shared base cache for DirectIteration (noise + loglik workspace) ---
 
 function _alloc_di_base_cache(B, u0, M, T, has_obs_noise)

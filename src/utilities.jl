@@ -100,13 +100,13 @@ end
 # =============================================================================
 
 """
-    _add_observation_noise!!(z, F_chol)
+    _add_observation_noise!!(z, F_chol, scratch)
 
 Add observation noise to simulated observations using a pre-computed Cholesky factor.
 `F_chol` is an upper-triangular Cholesky factor (R = U'U), so L = U'.
 Bang-bang: works with both mutable (Vector) and immutable (SVector) observation elements.
 """
-function _add_observation_noise!!(z, F_chol)
+function _add_observation_noise!!(z, F_chol, scratch)
     M = size(F_chol, 1)
     @inbounds for t in eachindex(z)
         if !isnothing(z[t])
@@ -117,6 +117,17 @@ function _add_observation_noise!!(z, F_chol)
                 z[t] = z[t] + noise
             end
         end
+    end
+    return nothing
+end
+
+function _add_observation_noise!!(z::AbstractVector{<:Vector}, F_chol, scratch::Vector{Float64})
+    L = F_chol.L
+    @inbounds for t in eachindex(z)
+        # Match the Float64 draws and bulk RNG behavior of randn(length(scratch)).
+        randn!(scratch)
+        lmul!(L, scratch)
+        z[t] .+= scratch
     end
     return nothing
 end
