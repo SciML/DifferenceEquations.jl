@@ -1,4 +1,5 @@
 using SciMLTesting, DifferenceEquations, Test
+using DifferenceEquations: SMatrix, SVector, alloc_cache, alloc_sol
 using JET
 using LinearAlgebra
 
@@ -18,6 +19,21 @@ run_qa(
 # JET cases tied to issue #187 are bespoke `report_call`s on specific solve paths:
 # `report_package` (the run_qa JET path) does not surface them, so they stay here.
 @testset "JET static analysis" begin
+    @testset "Static Kalman buffer allocation" begin
+        A = SMatrix{2, 2}(0.9, 0.0, 0.1, 0.8)
+        B = SMatrix{2, 1}(0.0, 0.1)
+        C = SMatrix{1, 2}(1.0, 0.0)
+        u0 = SVector(0.0, 0.0)
+        prob = LinearStateSpaceProblem(
+            A, B, u0, (0, 2); C, u0_prior_mean = u0,
+            u0_prior_var = SMatrix{2, 2}(1.0, 0.0, 0.0, 1.0),
+            observables_noise = SMatrix{1, 1}(0.1),
+            observables = [SVector(0.0), SVector(0.2)]
+        )
+        JET.@test_opt target_modules = (DifferenceEquations,) alloc_sol(prob, KalmanFilter(), 3)
+        JET.@test_opt target_modules = (DifferenceEquations,) alloc_cache(prob, KalmanFilter(), 3)
+    end
+
     @testset "LinearStateSpaceProblem DirectIteration" begin
         A = [0.9 0.1; 0.0 0.95]
         B = [0.1 0.0; 0.0 0.1]
