@@ -1,4 +1,5 @@
 using SciMLTesting, DifferenceEquations, Test
+using DifferenceEquations: SMatrix, get_concrete_noise
 using JET
 using LinearAlgebra
 
@@ -18,6 +19,11 @@ run_qa(
 # JET cases tied to issue #187 are bespoke `report_call`s on specific solve paths:
 # `report_package` (the run_qa JET path) does not surface them, so they stay here.
 @testset "JET static analysis" begin
+    @testset "Static generated shocks" begin
+        B = SMatrix{2, 2}(0.1, 0.0, 0.0, 0.1)
+        JET.@test_opt target_modules = (DifferenceEquations,) get_concrete_noise(nothing, nothing, B, 10)
+    end
+
     @testset "LinearStateSpaceProblem DirectIteration" begin
         A = [0.9 0.1; 0.0 0.95]
         B = [0.1 0.0; 0.0 0.1]

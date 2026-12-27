@@ -5,6 +5,7 @@ using ConcreteStructs: @concrete
 using Base: ismutable
 using LinearAlgebra: LinearAlgebra, Diagonal, NoPivot, Symmetric, cholesky,
     cholesky!, dot, ldiv!, mul!, transpose!
+using Random: randn!
 using SciMLBase: SciMLBase, @add_kwonly, NullParameters, promote_tspan, AbstractDEProblem,
     AbstractRODESolution, ODEFunction, remake, ConstantInterpolation, build_solution, ReturnCode,
     get_concrete_u0, get_concrete_p, isconcreteu0, promote_u0

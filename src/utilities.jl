@@ -18,9 +18,15 @@ get_concrete_noise(prob, noise::AbstractVector{<:AbstractVector}, B::Nothing, T)
 function get_concrete_noise(prob, noise::Nothing, B, T)
     return [randn(eltype(B), size(B, 2)) for _ in 1:T]
 end
-function get_concrete_noise(prob, noise::Nothing, B::StaticMatrix, T)
-    K = size(B, 2)
-    return [SVector{K}(randn(eltype(B), K)) for _ in 1:T]
+function get_concrete_noise(prob, noise::Nothing, B::StaticMatrix{N, K, E}, T) where {N, K, E}
+    noise_out = Vector{SVector{K, E}}(undef, length(1:T))
+    isempty(noise_out) && return noise_out
+    # Keep the dense RNG's bulk draws, which can differ from scalar draws.
+    scratch = Vector{E}(undef, K)
+    for t in eachindex(noise_out)
+        @inbounds noise_out[t] = SVector{K, E}(randn!(scratch))
+    end
+    return noise_out
 end
 
 # =============================================================================
