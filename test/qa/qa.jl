@@ -1,5 +1,5 @@
 using SciMLTesting, DifferenceEquations, Test
-using DifferenceEquations: _add_observation_noise!!
+using DifferenceEquations: SMatrix, SVector, _add_observation_noise!!, alloc_cache, alloc_sol
 using JET
 using LinearAlgebra
 
@@ -24,6 +24,21 @@ run_qa(
         F = cholesky(Symmetric([1.0 0.1; 0.1 1.0]))
         scratch = zeros(2)
         JET.@test_opt target_modules = (DifferenceEquations,) _add_observation_noise!!(z, F, scratch)
+    end
+
+    @testset "Static Kalman buffer allocation" begin
+        A = SMatrix{2, 2}(0.9, 0.0, 0.1, 0.8)
+        B = SMatrix{2, 1}(0.0, 0.1)
+        C = SMatrix{1, 2}(1.0, 0.0)
+        u0 = SVector(0.0, 0.0)
+        prob = LinearStateSpaceProblem(
+            A, B, u0, (0, 2); C, u0_prior_mean = u0,
+            u0_prior_var = SMatrix{2, 2}(1.0, 0.0, 0.0, 1.0),
+            observables_noise = SMatrix{1, 1}(0.1),
+            observables = [SVector(0.0), SVector(0.2)]
+        )
+        JET.@test_opt target_modules = (DifferenceEquations,) alloc_sol(prob, KalmanFilter(), 3)
+        JET.@test_opt target_modules = (DifferenceEquations,) alloc_cache(prob, KalmanFilter(), 3)
     end
 
     @testset "LinearStateSpaceProblem DirectIteration" begin

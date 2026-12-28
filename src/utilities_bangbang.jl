@@ -238,6 +238,12 @@ Allocate an array matching the type family of `x`.
     zeros(SMatrix{n, m, T})
 @inline alloc_like(::SMatrix{<:Any, <:Any, T}, n::Int) where {T} = zeros(SVector{n, T})
 
+@inline alloc_series(x, count, dims::Int...) = [alloc_like(x, dims...) for _ in 1:count]
+@inline alloc_series(x::Union{SVector, SMatrix}, count, n::Int) =
+    fill(alloc_like(x, n), length(1:count))
+@inline alloc_series(x::SMatrix, count, n::Int, m::Int) =
+    fill(alloc_like(x, n, m), length(1:count))
+
 # =============================================================================
 # Generic zeroing utility for Enzyme compatibility
 # =============================================================================
