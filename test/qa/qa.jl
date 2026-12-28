@@ -1,5 +1,5 @@
 using SciMLTesting, DifferenceEquations, Test
-using DifferenceEquations: SMatrix, get_concrete_noise
+using DifferenceEquations: SMatrix, SVector, alloc_cache, alloc_sol, get_concrete_noise
 using JET
 using LinearAlgebra
 
@@ -22,6 +22,21 @@ run_qa(
     @testset "Static generated shocks" begin
         B = SMatrix{2, 2}(0.1, 0.0, 0.0, 0.1)
         JET.@test_opt target_modules = (DifferenceEquations,) get_concrete_noise(nothing, nothing, B, 10)
+    end
+
+    @testset "Static Kalman buffer allocation" begin
+        A = SMatrix{2, 2}(0.9, 0.0, 0.1, 0.8)
+        B = SMatrix{2, 1}(0.0, 0.1)
+        C = SMatrix{1, 2}(1.0, 0.0)
+        u0 = SVector(0.0, 0.0)
+        prob = LinearStateSpaceProblem(
+            A, B, u0, (0, 2); C, u0_prior_mean = u0,
+            u0_prior_var = SMatrix{2, 2}(1.0, 0.0, 0.0, 1.0),
+            observables_noise = SMatrix{1, 1}(0.1),
+            observables = [SVector(0.0), SVector(0.2)]
+        )
+        JET.@test_opt target_modules = (DifferenceEquations,) alloc_sol(prob, KalmanFilter(), 3)
+        JET.@test_opt target_modules = (DifferenceEquations,) alloc_cache(prob, KalmanFilter(), 3)
     end
 
     @testset "LinearStateSpaceProblem DirectIteration" begin

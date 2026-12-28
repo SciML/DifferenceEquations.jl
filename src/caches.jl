@@ -15,7 +15,7 @@ function alloc_sol(prob::LinearStateSpaceProblem, ::DirectIteration, T)
     M = isnothing(C) ? 0 : size(C, 1)
     return (;
         u = [alloc_like(u0) for _ in 1:T],
-        z = isnothing(C) ? nothing : [alloc_like(u0, M) for _ in 1:T],
+        z = isnothing(C) ? nothing : alloc_series(u0, T, M),
     )
 end
 
@@ -30,7 +30,7 @@ function alloc_sol(prob::LinearStateSpaceProblem, ::KalmanFilter, T)
     return (;
         u = [alloc_like(u0_prior_mean) for _ in 1:T],
         P = [alloc_like(u0_prior_var) for _ in 1:T],
-        z = [alloc_like(u0_prior_mean, L) for _ in 1:T],
+        z = alloc_series(u0_prior_mean, T, L),
     )
 end
 
@@ -43,7 +43,7 @@ function alloc_sol(prob::StateSpaceProblem, ::DirectIteration, T)
     (; u0, n_obs) = prob
     return (;
         u = [alloc_like(u0) for _ in 1:T],
-        z = n_obs > 0 ? [alloc_like(u0, n_obs) for _ in 1:T] : nothing,
+        z = n_obs > 0 ? alloc_series(u0, T, n_obs) : nothing,
     )
 end
 
@@ -54,7 +54,7 @@ function alloc_sol(prob::AnyQuadraticProblem, ::DirectIteration, T)
     M = isnothing(C_0) ? 0 : length(C_0)
     return (;
         u = [alloc_like(u0) for _ in 1:T],
-        z = isnothing(C_0) ? nothing : [alloc_like(u0, M) for _ in 1:T],
+        z = isnothing(C_0) ? nothing : alloc_series(u0, T, M),
     )
 end
 
@@ -74,20 +74,20 @@ function alloc_cache(prob::LinearStateSpaceProblem, ::DirectIteration, T)
     return _alloc_di_base_cache(B, u0, M, T, has_obs_noise)
 end
 
-_alloc_noise(B::AbstractMatrix, T) = [alloc_like(B, size(B, 2)) for _ in 1:(T - 1)]
+_alloc_noise(B::AbstractMatrix, T) = alloc_series(B, T - 1, size(B, 2))
 _alloc_noise(B, T) = [Vector{eltype(B)}(undef, size(B, 2)) for _ in 1:(T - 1)]
 _alloc_noise(::Nothing, T) = nothing
 
 # --- Shared base cache for DirectIteration (noise + loglik workspace) ---
 
-function _alloc_di_base_cache(B, u0, M, T, has_obs_noise)
+@inline function _alloc_di_base_cache(B, u0, M, T, has_obs_noise)
     T_obs = T - 1
     return (;
         noise = _alloc_noise(B, T),
         R = has_obs_noise ? alloc_like(u0, M, M) : nothing,
         R_chol = has_obs_noise ? alloc_like(u0, M, M) : nothing,
-        innovation = has_obs_noise ? [alloc_like(u0, M) for _ in 1:T_obs] : nothing,
-        innovation_solved = has_obs_noise ? [alloc_like(u0, M) for _ in 1:T_obs] : nothing,
+        innovation = has_obs_noise ? alloc_series(u0, T_obs, M) : nothing,
+        innovation_solved = has_obs_noise ? alloc_series(u0, T_obs, M) : nothing,
     )
 end
 
@@ -122,7 +122,7 @@ function alloc_sol(prob::LinearStateSpaceProblem, ::ConditionalLikelihood, T)
     M = isnothing(C) ? 0 : size(C, 1)
     return (;
         u = [alloc_like(u0) for _ in 1:T],
-        z = isnothing(C) ? nothing : [alloc_like(u0, M) for _ in 1:T],
+        z = isnothing(C) ? nothing : alloc_series(u0, T, M),
     )
 end
 
@@ -130,7 +130,7 @@ function alloc_sol(prob::StateSpaceProblem, ::ConditionalLikelihood, T)
     (; u0, n_obs) = prob
     return (;
         u = [alloc_like(u0) for _ in 1:T],
-        z = n_obs > 0 ? [alloc_like(u0, n_obs) for _ in 1:T] : nothing,
+        z = n_obs > 0 ? alloc_series(u0, T, n_obs) : nothing,
     )
 end
 
@@ -139,7 +139,7 @@ function alloc_sol(prob::AnyQuadraticProblem, ::ConditionalLikelihood, T)
     M = isnothing(C_0) ? 0 : length(C_0)
     return (;
         u = [alloc_like(u0) for _ in 1:T],
-        z = isnothing(C_0) ? nothing : [alloc_like(u0, M) for _ in 1:T],
+        z = isnothing(C_0) ? nothing : alloc_series(u0, T, M),
     )
 end
 
@@ -158,8 +158,8 @@ function alloc_cache(prob::StateSpaceProblem, ::ConditionalLikelihood, T)
         noise = _alloc_noise(B, T),
         R = alloc_like(u0, M, M),
         R_chol = alloc_like(u0, M, M),
-        innovation = [alloc_like(u0, M) for _ in 1:T_obs],
-        innovation_solved = [alloc_like(u0, M) for _ in 1:T_obs],
+        innovation = alloc_series(u0, T_obs, M),
+        innovation_solved = alloc_series(u0, T_obs, M),
     )
 end
 
@@ -193,13 +193,13 @@ function alloc_cache(prob::LinearStateSpaceProblem, ::KalmanFilter, T)
         mu_pred = [alloc_like(u0_prior_mean) for _ in 1:T_obs],
         sigma_pred = [alloc_like(u0_prior_var) for _ in 1:T_obs],
         A_sigma = [alloc_like(u0_prior_var) for _ in 1:T_obs],
-        sigma_Gt = [alloc_like(u0_prior_var, N, L) for _ in 1:T_obs],
-        innovation = [alloc_like(u0_prior_mean, L) for _ in 1:T_obs],
-        innovation_cov = [alloc_like(u0_prior_var, L, L) for _ in 1:T_obs],
-        S_chol = [alloc_like(u0_prior_var, L, L) for _ in 1:T_obs],
-        innovation_solved = [alloc_like(u0_prior_mean, L) for _ in 1:T_obs],
+        sigma_Gt = alloc_series(u0_prior_var, T_obs, N, L),
+        innovation = alloc_series(u0_prior_mean, T_obs, L),
+        innovation_cov = alloc_series(u0_prior_var, T_obs, L, L),
+        S_chol = alloc_series(u0_prior_var, T_obs, L, L),
+        innovation_solved = alloc_series(u0_prior_mean, T_obs, L),
         gain_rhs = [alloc_like(C) for _ in 1:T_obs],
-        gain = [alloc_like(u0_prior_var, N, L) for _ in 1:T_obs],
+        gain = alloc_series(u0_prior_var, T_obs, N, L),
         gainG = [alloc_like(u0_prior_var) for _ in 1:T_obs],
         KgSigma = [alloc_like(u0_prior_var) for _ in 1:T_obs],
         mu_update = [alloc_like(u0_prior_mean) for _ in 1:T_obs],
@@ -223,8 +223,8 @@ function alloc_cache(prob::StateSpaceProblem, ::DirectIteration, T)
         noise = _alloc_noise(B, T),
         R = has_obs_noise ? alloc_like(u0, M, M) : nothing,
         R_chol = has_obs_noise ? alloc_like(u0, M, M) : nothing,
-        innovation = has_obs_noise ? [alloc_like(u0, M) for _ in 1:T_obs] : nothing,
-        innovation_solved = has_obs_noise ? [alloc_like(u0, M) for _ in 1:T_obs] : nothing,
+        innovation = has_obs_noise ? alloc_series(u0, T_obs, M) : nothing,
+        innovation_solved = has_obs_noise ? alloc_series(u0, T_obs, M) : nothing,
     )
 end
 
@@ -234,7 +234,7 @@ end
 
 # --- Shared base cache for endpoints (1-slot innovation buffers) ---
 
-function _alloc_di_base_cache_endpoints(B, u0, M, T, has_obs_noise)
+@inline function _alloc_di_base_cache_endpoints(B, u0, M, T, has_obs_noise)
     return (;
         noise = _alloc_noise(B, T),
         R = has_obs_noise ? alloc_like(u0, M, M) : nothing,
@@ -251,7 +251,7 @@ function alloc_sol(prob::LinearStateSpaceProblem, ::DirectIteration, T, ::Val{fa
     M = isnothing(C) ? 0 : size(C, 1)
     return (;
         u = [alloc_like(u0) for _ in 1:2],
-        z = isnothing(C) ? nothing : [alloc_like(u0, M) for _ in 1:2],
+        z = isnothing(C) ? nothing : alloc_series(u0, 2, M),
     )
 end
 
@@ -259,7 +259,7 @@ function alloc_sol(prob::StateSpaceProblem, ::DirectIteration, T, ::Val{false})
     (; u0, n_obs) = prob
     return (;
         u = [alloc_like(u0) for _ in 1:2],
-        z = n_obs > 0 ? [alloc_like(u0, n_obs) for _ in 1:2] : nothing,
+        z = n_obs > 0 ? alloc_series(u0, 2, n_obs) : nothing,
     )
 end
 
@@ -268,7 +268,7 @@ function alloc_sol(prob::AnyQuadraticProblem, ::DirectIteration, T, ::Val{false}
     M = isnothing(C_0) ? 0 : length(C_0)
     return (;
         u = [alloc_like(u0) for _ in 1:2],
-        z = isnothing(C_0) ? nothing : [alloc_like(u0, M) for _ in 1:2],
+        z = isnothing(C_0) ? nothing : alloc_series(u0, 2, M),
     )
 end
 
@@ -318,7 +318,7 @@ function alloc_sol(prob::LinearStateSpaceProblem, ::ConditionalLikelihood, T, ::
     M = isnothing(C) ? 0 : size(C, 1)
     return (;
         u = [alloc_like(u0) for _ in 1:2],
-        z = isnothing(C) ? nothing : [alloc_like(u0, M) for _ in 1:2],
+        z = isnothing(C) ? nothing : alloc_series(u0, 2, M),
     )
 end
 
@@ -326,7 +326,7 @@ function alloc_sol(prob::StateSpaceProblem, ::ConditionalLikelihood, T, ::Val{fa
     (; u0, n_obs) = prob
     return (;
         u = [alloc_like(u0) for _ in 1:2],
-        z = n_obs > 0 ? [alloc_like(u0, n_obs) for _ in 1:2] : nothing,
+        z = n_obs > 0 ? alloc_series(u0, 2, n_obs) : nothing,
     )
 end
 
@@ -335,7 +335,7 @@ function alloc_sol(prob::AnyQuadraticProblem, ::ConditionalLikelihood, T, ::Val{
     M = isnothing(C_0) ? 0 : length(C_0)
     return (;
         u = [alloc_like(u0) for _ in 1:2],
-        z = isnothing(C_0) ? nothing : [alloc_like(u0, M) for _ in 1:2],
+        z = isnothing(C_0) ? nothing : alloc_series(u0, 2, M),
     )
 end
 
@@ -384,7 +384,7 @@ function alloc_sol(prob::LinearStateSpaceProblem, ::KalmanFilter, T, ::Val{false
     return (;
         u = [alloc_like(u0_prior_mean) for _ in 1:2],
         P = [alloc_like(u0_prior_var) for _ in 1:2],
-        z = [alloc_like(u0_prior_mean, L) for _ in 1:2],
+        z = alloc_series(u0_prior_mean, 2, L),
     )
 end
 

@@ -1,6 +1,6 @@
 using DifferenceEquations, LinearAlgebra, Random, Test
 using StaticArrays
-using DifferenceEquations: get_concrete_noise, mul!!, muladd!!
+using DifferenceEquations: alloc_cache, alloc_series, alloc_sol, get_concrete_noise, mul!!, muladd!!
 
 # --- LinearStateSpaceProblem ---
 
@@ -14,6 +14,8 @@ using DifferenceEquations: get_concrete_noise, mul!!, muladd!!
     noise = [SVector{1, Float64}(randn()) for _ in 1:9]
 
     prob = LinearStateSpaceProblem(A, B, u0, (0, 9); C, noise)
+    @inferred alloc_sol(prob, DirectIteration(), 10)
+    @inferred alloc_cache(prob, DirectIteration(), 10)
 
     # Compare SVector result to Vector result
     A_v = Matrix(A)
@@ -258,6 +260,11 @@ end
         u0_prior_mean = mu0_s, u0_prior_var = Sig0_s,
         observables_noise = R_s, observables = y_s
     )
+    @inferred alloc_sol(prob_s, KalmanFilter(), 11)
+    @inferred alloc_cache(prob_s, KalmanFilter(), 11)
+    empty_cache = @inferred alloc_cache(prob_s, KalmanFilter(), 1)
+    @test empty_cache.innovation == SVector{2, Float64}[]
+    @test empty_cache.gain == SMatrix{3, 2, Float64, 6}[]
     sol_s = solve(prob_s, KalmanFilter())
 
     # logpdf must match
@@ -276,6 +283,19 @@ end
     @test eltype(sol_s.u) <: SVector{3, Float64}
     @test eltype(sol_s.P) <: SMatrix{3, 3, Float64}
     @test eltype(sol_s.z) <: SVector{2, Float64}
+end
+
+@testset "Mutable resized buffers do not alias" begin
+    for prototype in (zeros(2), @MVector [0.0, 0.0])
+        buffers = alloc_series(prototype, 2, 2)
+        fill!(buffers[2], 0.0)
+        buffers[1][1] = 1.0
+        @test buffers[2][1] == 0.0
+    end
+    buffers = alloc_series(zeros(2, 2), 2, 3, 2)
+    fill!(buffers[2], 0.0)
+    buffers[1][1, 1] = 1.0
+    @test buffers[2][1, 1] == 0.0
 end
 
 # --- PrunedQuadraticStateSpaceProblem with StaticArrays ---
