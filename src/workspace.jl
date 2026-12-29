@@ -84,7 +84,9 @@ function CommonSolve.init(
         output = alloc_sol(prob, alg, T, se)
         cache = alloc_cache(prob, alg, T, se)
     end
-    if alg isa DirectIteration && prob.u0 isa Vector{<:Union{Float32, Float64}}
+    if alg isa DirectIteration &&
+            prob isa Union{LinearStateSpaceProblem, StateSpaceProblem, AnyQuadraticProblem} &&
+            cache isa NamedTuple && prob.u0 isa Vector{<:Union{Float32, Float64}}
         cache = _with_observation_noise_scratch(cache, prob, output)
     end
     return StateSpaceWorkspace(prob, alg, output, cache, save_everystep)

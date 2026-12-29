@@ -78,8 +78,9 @@ _alloc_noise(B::AbstractMatrix, T) = alloc_series(B, T - 1, size(B, 2))
 _alloc_noise(B, T) = [Vector{eltype(B)}(undef, size(B, 2)) for _ in 1:(T - 1)]
 _alloc_noise(::Nothing, T) = nothing
 
-function _with_observation_noise_scratch(cache, prob, output)
+function _with_observation_noise_scratch(cache::NamedTuple, prob, output)
     if output.z isa AbstractVector{<:Vector} && isnothing(prob.observables) &&
+            hasproperty(cache, :R_chol) &&
             cache.R_chol isa Matrix{<:Union{Float32, Float64}}
         return (; cache..., observation_noise_scratch = Vector{Float64}(undef, size(cache.R_chol, 1)))
     end
