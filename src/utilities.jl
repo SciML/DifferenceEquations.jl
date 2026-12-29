@@ -122,7 +122,7 @@ function _add_observation_noise!!(z, F_chol, scratch)
 end
 
 function _add_observation_noise!!(z::AbstractVector{<:Vector}, F_chol, scratch::Vector{Float64})
-    L = F_chol.L
+    L = F_chol.U'
     @inbounds for t in eachindex(z)
         # Match the Float64 draws and bulk RNG behavior of randn(length(scratch)).
         randn!(scratch)
