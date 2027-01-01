@@ -1,5 +1,5 @@
 using SciMLTesting, DifferenceEquations, Test
-using DifferenceEquations: SMatrix, SVector, alloc_cache, alloc_sol
+using DifferenceEquations: SMatrix, SVector, _add_observation_noise!!, alloc_cache, alloc_sol
 using JET
 using LinearAlgebra
 
@@ -19,6 +19,13 @@ run_qa(
 # JET cases tied to issue #187 are bespoke `report_call`s on specific solve paths:
 # `report_package` (the run_qa JET path) does not surface them, so they stay here.
 @testset "JET static analysis" begin
+    @testset "Dense observation noise" begin
+        z = [zeros(2)]
+        F = cholesky(Symmetric([1.0 0.1; 0.1 1.0]))
+        scratch = zeros(2)
+        JET.@test_opt target_modules = (DifferenceEquations,) _add_observation_noise!!(z, F, scratch)
+    end
+
     @testset "Static Kalman buffer allocation" begin
         A = SMatrix{2, 2}(0.9, 0.0, 0.1, 0.8)
         B = SMatrix{2, 1}(0.0, 0.1)

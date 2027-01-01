@@ -155,7 +155,7 @@ function _solve_direct_iteration!(
 
     # Add observation noise for simulation (when no observables provided)
     if has_obs_noise && isnothing(prob.observables)
-        _add_observation_noise!!(z, F_obs)
+        _add_observation_noise!!(z, F_obs, _observation_noise_scratch(cache))
     end
 
     t_values = prob.tspan[1]:1:prob.tspan[2]
@@ -255,7 +255,7 @@ function _solve_direct_iteration_endpoints!(
 
     # Add observation noise for simulation (when no observables provided)
     if has_obs_noise && isnothing(prob.observables)
-        _add_observation_noise!!(z, F_obs)
+        _add_observation_noise!!(z, F_obs, _observation_noise_scratch(cache))
     end
 
     # Fixup: ensure u[1]=u0, u[2]=final state
