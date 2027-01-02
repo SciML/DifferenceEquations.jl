@@ -79,6 +79,59 @@ end
     @test sol_ep.u[2] ≈ sol_no_obs_noise.u[2]
 end
 
+@testset "Seeded observation noise with workspace reuse" begin
+    function warm_allocations(ws)
+        solve!(ws)
+        return @allocated solve!(ws)
+    end
+
+    for T in (0, 3, 4), save_everystep in (true, false)
+        C = repeat(C_se, 16, 1)
+        R = Matrix{Float64}(I, 32, 32) .+ 0.01
+        u0 = [0.4, 0.2]
+        clean = LinearStateSpaceProblem(A_se, nothing, u0, (0, T); C)
+        noisy = LinearStateSpaceProblem(A_se, nothing, u0, (0, T); C, observables_noise = R)
+        clean_sol = solve(clean, DirectIteration(); save_everystep)
+        ws = init(noisy, DirectIteration(); save_everystep)
+        L = cholesky(Symmetric(R)).L
+
+        Random.seed!(82)
+        draws = [L * randn(size(C, 1)) for _ in eachindex(clean_sol.z)]
+        expected_next = randn()
+        expected = clean_sol.z .+ draws
+        if !save_everystep
+            expected[1] = clean_sol.z[1]
+            expected[2] = clean_sol.z[2] + draws[isodd(T) ? 2 : 1]
+        end
+
+        Random.seed!(82)
+        sol = solve!(ws)
+        @test sol.z ≈ expected
+        @test randn() == expected_next
+        @test warm_allocations(ws) == 0
+    end
+end
+
+@testset "Seeded static observation noise" begin
+    A = SMatrix{2, 2}(A_se)
+    C = SMatrix{2, 2}(C_se)
+    R = @SMatrix [0.2 0.01; 0.01 0.1]
+    u0 = SVector(0.4, 0.2)
+    clean = LinearStateSpaceProblem(A, nothing, u0, (0, 3); C)
+    noisy = LinearStateSpaceProblem(A, nothing, u0, (0, 3); C, observables_noise = R)
+    for save_everystep in (true, false)
+        clean_sol = solve(clean, DirectIteration(); save_everystep)
+        Random.seed!(82)
+        draws = [cholesky(Symmetric(R)).L * randn(2) for _ in eachindex(clean_sol.z)]
+        expected = clean_sol.z .+ draws
+        save_everystep || (expected[1] = clean_sol.z[1])
+        expected_next = randn()
+        Random.seed!(82)
+        @test solve(noisy, DirectIteration(); save_everystep).z ≈ expected
+        @test randn() == expected_next
+    end
+end
+
 # =============================================================================
 # Primal simulation: Generic StateSpaceProblem
 # =============================================================================

@@ -1,5 +1,5 @@
 using SciMLTesting, DifferenceEquations, Test
-using DifferenceEquations: SMatrix, SVector, alloc_cache, alloc_sol, get_concrete_noise
+using DifferenceEquations: SMatrix, SVector, _add_observation_noise!!, alloc_cache, alloc_sol, get_concrete_noise
 using JET
 using LinearAlgebra
 
@@ -22,6 +22,13 @@ run_qa(
     @testset "Static generated shocks" begin
         B = SMatrix{2, 2}(0.1, 0.0, 0.0, 0.1)
         JET.@test_opt target_modules = (DifferenceEquations,) get_concrete_noise(nothing, nothing, B, 10)
+    end
+
+    @testset "Dense observation noise" begin
+        z = [zeros(2)]
+        F = cholesky(Symmetric([1.0 0.1; 0.1 1.0]))
+        scratch = zeros(2)
+        JET.@test_opt target_modules = (DifferenceEquations,) _add_observation_noise!!(z, F, scratch)
     end
 
     @testset "Static Kalman buffer allocation" begin
