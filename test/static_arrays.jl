@@ -1,6 +1,6 @@
 using DifferenceEquations, LinearAlgebra, Random, Test
 using StaticArrays
-using DifferenceEquations: alloc_cache, alloc_series, alloc_sol, mul!!, muladd!!
+using DifferenceEquations: alloc_cache, alloc_series, alloc_sol, get_concrete_noise, mul!!, muladd!!
 
 # --- LinearStateSpaceProblem ---
 
@@ -36,6 +36,41 @@ using DifferenceEquations: alloc_cache, alloc_series, alloc_sol, mul!!, muladd!!
     for t in eachindex(sol_s.z)
         @test Vector(sol_s.z[t]) ≈ sol_v.z[t]
     end
+end
+
+@testset "StaticArrays linear generated noise" begin
+    A = @SMatrix [0.9 0.1; 0.0 0.8]
+    u0 = @SVector [0.5, 0.3]
+    for B in (SMatrix{2, 2, Float32}(I), zero(SMatrix{2, 32, Float64}))
+        K = size(B, 2)
+        E = eltype(B)
+        prob = LinearStateSpaceProblem(A, B, u0, (0, 4))
+        alg = DirectIteration()
+
+        Random.seed!(1234)
+        expected = [SVector{K}(randn(E, K)) for _ in 1:4]
+        expected_next = randn()
+
+        Random.seed!(1234)
+        @test (@inferred get_concrete_noise(prob, nothing, B, 4)) == expected
+        @test randn() == expected_next
+        @test (@inferred get_concrete_noise(prob, nothing, B, 0)) isa Vector{SVector{K, E}}
+        @test isempty(get_concrete_noise(prob, nothing, B, 0))
+
+        Random.seed!(1234)
+        sol = solve(prob, alg)
+        @test sol.W isa Vector{SVector{K, E}}
+        @test sol.W == expected
+        @test randn() == expected_next
+
+        ws = init(prob, alg; save_everystep = false)
+        Random.seed!(1234)
+        first_sol = solve!(ws)
+        next_sol = solve!(ws)
+        @test first_sol.W == expected
+        @test first_sol.W !== next_sol.W
+    end
+    @test_throws MethodError get_concrete_noise(nothing, nothing, @SMatrix([1 0; 0 1]), 1)
 end
 
 @testset "StaticArrays linear no noise" begin
